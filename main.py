@@ -1,7 +1,6 @@
-from datetime import datetime, time, timedelta
-from enum import StrEnum
 from typing import Annotated, Any, Literal
 
+from db import dancers_db
 from fastapi import (
     Body,
     Depends,
@@ -15,112 +14,21 @@ from fastapi import (
     UploadFile,
     status,
 )
-from pydantic import BaseModel, Field
-
-dancers_db = [
-    {
-        "id": 1,
-        "name": "Darek",
-        "style": "salsa",
-        "city": "Oslo",
-        "hashed_password": "fakehashedmontuno",
-    },
-    {
-        "id": 2,
-        "name": "Jessica",
-        "style": "rumba",
-        "city": "Oslo",
-        "hashed_password": "fakehashedcolumbia",
-    },
-    {"id": 3, "name": "Liv", "style": "salsa", "city": "Bergen"},
-    {"id": 4, "name": "Marco", "style": "bachata", "city": "Oslo"},
-    {"id": 5, "name": "Ana", "style": "salsa", "city": "Oslo"},
-    {"id": 6, "name": "Yaimara", "style": "rumba", "city": "Bergen"},
-    {"id": 7, "name": "Ingrid", "style": "bachata", "city": "Trondheim"},
-    {"id": 8, "name": "Carlos", "style": "salsa", "city": "Trondheim"},
-    {"id": 9, "name": "Sofia", "style": "bachata", "city": "Stavanger"},
-    {"id": 10, "name": "Ole", "style": "salsa", "city": "Mo i Rana"},
-    {"id": 11, "name": "Yuniel", "style": "rumba", "city": "Oslo"},
-    {"id": 12, "name": "Kari", "style": "salsa", "city": "Stavanger"},
-    {"id": 13, "name": "Mariana", "style": "bachata", "city": "Oslo"},
-    {"id": 14, "name": "Henrik", "style": "rumba", "city": "Trondheim"},
-    {"id": 15, "name": "Lucia", "style": "salsa", "city": "Bergen"},
-    {"id": 16, "name": "Pedro", "style": "bachata", "city": "Mo i Rana"},
-    {"id": 17, "name": "Nora", "style": "salsa", "city": "Oslo"},
-    {"id": 18, "name": "Osmany", "style": "rumba", "city": "Stavanger"},
-    {"id": 19, "name": "Emma", "style": "bachata", "city": "Bergen"},
-    {"id": 20, "name": "Rafael", "style": "salsa", "city": "Trondheim"},
-]
+from login import router as login_router
+from schemas import (
+    DanceClassIn,
+    DanceClassOut,
+    DanceFilters,
+    DancerBase,
+    DancerCreate,
+    DancerOut,
+    DancerUpdate,
+    Tags,
+)
 
 app = FastAPI()
 
-
-class DanceStyles(StrEnum):
-    salsa = "salsa"
-    bachata = "bachata"
-    rumba = "rumba"
-
-
-class Tags(StrEnum):
-    dancers = "dancers"
-    classes = "classes"
-    auth = "auth"
-
-
-Styles = Literal["rumba", "salsa", "bachata"]
-
-
-class DancerBase(BaseModel):
-    name: str = Field(min_length=2, max_length=30)
-    style: Styles
-    city: str = Field(min_length=1, max_length=50)
-
-    model_config = {
-        "json_schema_extra": {
-            "examples": [{"name": "Dariusz", "style": "rumba", "city": "Oslo"}]
-        }
-    }
-
-
-class DancerUpdate(BaseModel):
-    name: str | None = Field(min_length=2, max_length=30, default=None)
-    style: Styles | None = None
-    city: str | None = Field(min_length=1, max_length=35, default=None)
-
-
-class DancerCreate(DancerBase):
-    pass
-
-
-class DancerOut(DancerBase):
-    id: int
-
-
-class DanceFilters(BaseModel):
-    style: DanceStyles | None = None
-    city: str | None = None
-    skip: int = Field(0, ge=0)
-    limit: int = Field(10, gt=0, le=50)
-
-
-class DanceClass(BaseModel):
-    name: str
-    teacher: DancerBase
-    students: list[DancerBase] = Field(min_length=2)
-    starts_at: datetime
-    duration: timedelta = timedelta(hours=1)
-
-
-class DanceClassIn(BaseModel):
-    name: str
-    teacher: DancerBase
-    students: list[DancerBase] = Field(min_length=2)
-    starts_at: datetime
-    duration: timedelta = timedelta(hours=1)
-
-
-class DanceClassOut(DanceClassIn):
-    ends_at: datetime
+app.include_router(login_router)
 
 
 async def get_fake_session():
@@ -146,9 +54,9 @@ async def get_dancer_or_404(
     )
 
 
-# async def verify_admin_key(x_admin_key: Annotated[str, Header()]):
-#     if x_admin_key != "salsa123":
-#         raise HTTPException(status_code=403, detail="You're not allowed")
+async def verify_admin_key(x_admin_key: Annotated[str, Header()]):
+    if x_admin_key != "salsa123":
+        raise HTTPException(status_code=403, detail="You're not allowed")
 
 
 # fake security Ultimate version
