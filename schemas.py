@@ -30,9 +30,6 @@ class DancerBase(BaseModel):
         }
     }
 
-class DancerInDB(DancerBase):
-    hashed_password: str
-
 
 class DancerUpdate(BaseModel):
     name: str | None = Field(min_length=2, max_length=30, default=None)
@@ -46,6 +43,10 @@ class DancerCreate(DancerBase):
 
 class DancerOut(DancerBase):
     id: int
+
+
+class DancerInDB(DancerOut):
+    hashed_password: str
 
 
 class DanceFilters(BaseModel):
@@ -65,6 +66,7 @@ class DanceClassIn(BaseModel):
 
 class DanceClassOut(DanceClassIn):
     ends_at: datetime
+
 
 class Token(BaseModel):
     access_token: str

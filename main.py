@@ -14,6 +14,7 @@ from fastapi import (
     UploadFile,
     status,
 )
+from login import get_current_user
 from login import router as login_router
 from schemas import (
     DanceClassIn,
@@ -21,6 +22,7 @@ from schemas import (
     DanceFilters,
     DancerBase,
     DancerCreate,
+    DancerInDB,
     DancerOut,
     DancerUpdate,
     Tags,
@@ -59,55 +61,7 @@ async def verify_admin_key(x_admin_key: Annotated[str, Header()]):
         raise HTTPException(status_code=403, detail="You're not allowed")
 
 
-# fake security Ultimate version
-
-
-# def verify_password(plain_password, hashed_password):
-#     return password_hash.verify(plain_password, hashed_password)
-
-
-# def get_password_hash(password):
-#     return password_hash.hash(password)
-
-
-# def fake_hashed_password(password: str):
-#     return "fakehashed" + password
-
-
-# async def get_current_dancer(token: Annotated[str, Depends(oauth2_scheme)]):
-#     for person in dancers_db:
-#         if person["name"].lower() != token.lower():
-#             continue
-#         return person
-#     raise HTTPException(
-#         status_code=status.HTTP_401_UNAUTHORIZED,
-#         detail="Not authenticated",
-#         headers={"WWW-Authenticate": "Bearer"},
-#     )
-
-
 """ENDPOINTS"""
-
-
-# @app.post("/token", tags=[Tags.auth])
-# async def login(form_data: Annotated[OAuth2PasswordRequestForm, Depends()]):
-#     for person in dancers_db:
-#         if person["name"].lower() != form_data.username.lower():
-#             continue
-#         hashed_password = fake_hashed_password(form_data.password)
-#         if person["hashed_password"] == hashed_password:
-#             return {"access_token": person["name"], "token_type": "bearer"}
-#     raise HTTPException(
-#         status_code=status.HTTP_400_BAD_REQUEST, detail="Wrong username or password."
-#     )
-
-
-# @app.get("/dancers/me", tags=[Tags.auth], response_model=DancerOut)
-# async def get_me(
-#     current_dancer: Annotated[dict, Depends(get_current_dancer)],
-# ):
-
-#     return current_dancer
 
 
 @app.get("/dancers", tags=[Tags.dancers])
@@ -125,6 +79,14 @@ async def get_dancers(filter_query: Annotated[DanceFilters, Query()]):
             continue
         result.append(dancer)
     return result[skip : skip + limit]
+
+
+@app.get("/dancers/me")
+async def get_current_dancer(
+    current_dancer: Annotated[DancerInDB, Depends(get_current_user)],
+) -> DancerOut:
+    dancer = DancerOut(**current_dancer.model_dump())
+    return dancer
 
 
 @app.get(
