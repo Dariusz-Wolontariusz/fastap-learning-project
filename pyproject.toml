@@ -3,10 +3,12 @@ name = "fast-api-project"
 version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = [
+    "asyncpg>=0.32.0",
     "fastapi[standard]>=0.165.0",
     "pwdlib[argon2]>=0.4.2",
     "pydantic-settings>=2.16.3",
     "pydantic[email]>=2.14.4",
     "pyjwt>=2.15.1",
     "python-multipart>=0.0.34",
+    "sqlalchemy[asyncio]>=2.1.10",
 ]
