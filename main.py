@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from database import create_db_and_tables, get_db
 from db import dancers_db
+from hero_repository import HeroRepository, get_hero_repository
 from login import get_current_user
 from login import router as login_router
 from models import Hero
@@ -31,6 +32,7 @@ from schemas import (
     DancerInDB,
     DancerOut,
     DancerUpdate,
+    HeroBase,
     HeroCreate,
     HeroPublic,
     HeroUpdate,
@@ -76,12 +78,11 @@ async def verify_admin_key(x_admin_key: Annotated[str, Header()]):
 
 
 @app.post("/heroes", response_model=HeroPublic)
-async def create_hero(hero: HeroCreate, db: AsyncSession = Depends(get_db)):
-    db_hero = Hero(**hero.model_dump())
-    db.add(db_hero)
-    await db.commit()
-    await db.refresh(db_hero)
-    return db_hero
+async def create_hero(
+    hero: HeroCreate, hero_repository: HeroRepository = Depends(get_hero_repository)
+):
+    new_hero = await hero_repository.create_hero(hero)
+    return new_hero
 
 
 @app.get("/heroes", response_model=list[HeroPublic])
@@ -95,22 +96,24 @@ async def get_heroes(
 
 
 @app.get("/heroes/{hero_id}", response_model=HeroPublic)
-async def find_hero(hero_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(Hero).where(Hero.id == hero_id))
-    hero = result.scalar_one_or_none()
+async def find_hero(
+    hero_id: uuid.UUID, hero_repository: HeroRepository = Depends(get_hero_repository)
+):
+    hero = await hero_repository.get_hero(hero_id)
     if not hero:
         raise HTTPException(status_code=404, detail="Hero not found.")
     return hero
 
 
 @app.delete("/heroes/{hero_id}")
-async def delete_hero(hero_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(Hero).where(Hero.id == hero_id))
-    hero = result.scalar_one_or_none()
+async def delete_hero(
+    hero_id: uuid.UUID, hero_repository: HeroRepository = Depends(get_hero_repository)
+):
+    hero = await hero_repository.get_hero(hero_id)
+
     if not hero:
         raise HTTPException(status_code=404, detail="Hero not found.")
-    await db.delete(hero)
-    await db.commit()
+    await hero_repository.remove_hero(hero)
     return {"ok": True}
 
 
