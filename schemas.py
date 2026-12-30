@@ -1,3 +1,4 @@
+import uuid
 from datetime import datetime, timedelta
 from enum import StrEnum
 from typing import Literal
@@ -71,3 +72,25 @@ class DanceClassOut(DanceClassIn):
 class Token(BaseModel):
     access_token: str
     token_type: str
+
+
+"""Remove after doing tutorial"""
+
+
+class HeroBase(BaseModel):
+    name: str
+    age: int | None = None
+
+
+class HeroCreate(HeroBase):
+    secret_name: str
+
+
+class HeroPublic(HeroBase):
+    id: uuid.UUID
+
+
+class HeroUpdate(BaseModel):
+    name: str | None = None
+    age: int | None = None
+    secret_name: str | None = None

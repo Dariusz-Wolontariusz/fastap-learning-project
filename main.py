@@ -1,6 +1,6 @@
+import uuid
 from typing import Annotated, Any, Literal
 
-from db import dancers_db
 from fastapi import (
     Body,
     Depends,
@@ -14,8 +14,14 @@ from fastapi import (
     UploadFile,
     status,
 )
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from database import create_db_and_tables, get_db
+from db import dancers_db
 from login import get_current_user
 from login import router as login_router
+from models import Hero
 from schemas import (
     DanceClassIn,
     DanceClassOut,
@@ -25,10 +31,13 @@ from schemas import (
     DancerInDB,
     DancerOut,
     DancerUpdate,
+    HeroCreate,
+    HeroPublic,
+    HeroUpdate,
     Tags,
 )
 
-app = FastAPI()
+app = FastAPI(dependencies=[Depends(create_db_and_tables, scope="lifespan")])
 
 app.include_router(login_router)
 
@@ -62,6 +71,66 @@ async def verify_admin_key(x_admin_key: Annotated[str, Header()]):
 
 
 """ENDPOINTS"""
+
+"""DB connection endpoint remove after hero tutorial"""
+
+
+@app.post("/heroes", response_model=HeroPublic)
+async def create_hero(hero: HeroCreate, db: AsyncSession = Depends(get_db)):
+    db_hero = Hero(**hero.model_dump())
+    db.add(db_hero)
+    await db.commit()
+    await db.refresh(db_hero)
+    return db_hero
+
+
+@app.get("/heroes", response_model=list[HeroPublic])
+async def get_heroes(
+    offset: int = 0,
+    limit: Annotated[int, Query(le=100)] = 100,
+    db: AsyncSession = Depends(get_db),
+):
+    result = await db.execute(select(Hero).limit(limit).offset(offset))
+    return result.scalars().all()
+
+
+@app.get("/heroes/{hero_id}", response_model=HeroPublic)
+async def find_hero(hero_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(Hero).where(Hero.id == hero_id))
+    hero = result.scalar_one_or_none()
+    if not hero:
+        raise HTTPException(status_code=404, detail="Hero not found.")
+    return hero
+
+
+@app.delete("/heroes/{hero_id}")
+async def delete_hero(hero_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(Hero).where(Hero.id == hero_id))
+    hero = result.scalar_one_or_none()
+    if not hero:
+        raise HTTPException(status_code=404, detail="Hero not found.")
+    await db.delete(hero)
+    await db.commit()
+    return {"ok": True}
+
+
+@app.patch(
+    "/heroes/{hero_id}",
+    response_model=HeroPublic,
+)
+async def update_hero(
+    hero_id: uuid.UUID, hero_update: HeroUpdate, db: AsyncSession = Depends(get_db)
+):
+    result = await db.execute(select(Hero).where(Hero.id == hero_id))
+    hero = result.scalar_one_or_none()
+    if not hero:
+        raise HTTPException(status_code=404, detail="Hero not found")
+    changes = hero_update.model_dump(exclude_unset=True)
+    for key, value in changes.items():
+        setattr(hero, key, value)
+    await db.commit()
+    await db.refresh(hero)
+    return hero
 
 
 @app.get("/dancers", tags=[Tags.dancers])
