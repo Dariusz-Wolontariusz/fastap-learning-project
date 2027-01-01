@@ -89,10 +89,10 @@ async def create_hero(
 async def get_heroes(
     offset: int = 0,
     limit: Annotated[int, Query(le=100)] = 100,
-    db: AsyncSession = Depends(get_db),
+    hero_repository: HeroRepository = Depends(get_hero_repository),
 ):
-    result = await db.execute(select(Hero).limit(limit).offset(offset))
-    return result.scalars().all()
+    heroes = await hero_repository.get_heroes(offset, limit)
+    return heroes
 
 
 @app.get("/heroes/{hero_id}", response_model=HeroPublic)
@@ -122,18 +122,16 @@ async def delete_hero(
     response_model=HeroPublic,
 )
 async def update_hero(
-    hero_id: uuid.UUID, hero_update: HeroUpdate, db: AsyncSession = Depends(get_db)
+    hero_id: uuid.UUID,
+    hero_update: HeroUpdate,
+    hero_repository: HeroRepository = Depends(get_hero_repository),
 ):
-    result = await db.execute(select(Hero).where(Hero.id == hero_id))
-    hero = result.scalar_one_or_none()
+    hero = await hero_repository.get_hero(hero_id)
     if not hero:
         raise HTTPException(status_code=404, detail="Hero not found")
-    changes = hero_update.model_dump(exclude_unset=True)
-    for key, value in changes.items():
-        setattr(hero, key, value)
-    await db.commit()
-    await db.refresh(hero)
-    return hero
+    updated_hero = await hero_repository.update_hero(hero_update, hero)
+
+    return updated_hero
 
 
 @app.get("/dancers", tags=[Tags.dancers])
